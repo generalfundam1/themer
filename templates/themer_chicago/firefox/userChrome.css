@@ -488,14 +488,31 @@ toolbar .toolbarbutton-1:hover, toolbar .toolbarbutton-1[open], toolbar .toolbar
   padding: 0 !important; min-width: 0 !important;
   display: flex !important; justify-content: center !important; align-items: center !important;
 }
-#identity-permission-box, #notification-popup-box { margin: 0 !important; }
 #identity-icon-label, #identity-icon-labels { display: none !important; }
 #identity-icon { width: var(--glyph-size) !important; height: var(--glyph-size) !important; padding: 0 !important; }
-/* everything else in the field is hidden: permissions, page actions, the
- * search-mode switcher, the go arrow, zoom. The page actions can be dragged into the
- * nav bar once in Firefox's customize mode. */
-#identity-permission-box, #blocked-permissions-container,
-#notification-popup-box, #permissions-granted-icon, #urlbar-revert-button-container,
+/* the permission icons stay: Firefox anchors its permission prompts (location,
+ * camera, notifications...) to them, and with them gone the prompt never opens and
+ * the page waits forever. Firefox hides them itself when nothing is asked, granted
+ * or blocked, so on most pages the field is still the lock alone. They are drawn
+ * like the lock: square, no fill of their own, in the field's ink. */
+#identity-permission-box, #notification-popup-box {
+  margin: 0 !important; padding-inline: 0.15em !important;
+  background: transparent !important; border: none !important; border-radius: 0 !important;
+  color: #{{fg}} !important;
+}
+#notification-popup-box:hover, #identity-permission-box:hover,
+#notification-popup-box[open], #identity-permission-box[open] {
+  background-color: #{{hover_bg}} !important; color: #{{hover_fg}} !important;
+}
+#notification-popup-box > image, #identity-permission-box > image,
+#blocked-permissions-container > image, .notification-anchor-icon {
+  width: var(--glyph-size) !important; height: var(--glyph-size) !important; padding: 0 !important;
+  -moz-context-properties: fill, fill-opacity !important; fill: currentColor !important; fill-opacity: 1 !important;
+}
+/* everything else in the field is hidden: page actions, the search-mode switcher,
+ * the go arrow, zoom. The page actions can be dragged into the nav bar once in
+ * Firefox's customize mode. */
+#urlbar-revert-button-container,
 #contextual-feature-recommendation, #urlbar-label-box, #page-action-buttons,
 #urlbar-go-button, #urlbar-zoom-button, #urlbar-searchmode-switcher, #searchmode-switcher-chicklet,
 #urlbar-scheme, .urlbar-page-action, #urlbar-search-mode-indicator,

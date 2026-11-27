@@ -236,6 +236,26 @@
   #owner-sub-count, #byline, .inline-metadata-item {
     color: #{{disabled}} !important;
   }
+  /* the channel's own name on its comments (and on the comments it hearts or pins) is
+   * a chip (the badge renderer with creator set; a verified name without it is
+   * plain text), YouTube's inverted text: the text color, the name in the background
+   * color, as YouTube draws it. The channel-name rule above would make the name the
+   * same color as the chip, so the chip's name and icon are set outright */
+  ytd-author-comment-badge-renderer[creator], #author-comment-badge ytd-author-comment-badge-renderer[creator] {
+    --ytd-author-comment-badge-background-color: #{{fg}} !important;
+    --ytd-author-comment-badge-name-color: #{{bg}} !important;
+    --ytd-author-comment-badge-icon-color: #{{bg}} !important;
+    background-color: #{{fg}} !important;
+    color: #{{bg}} !important;
+  }
+  ytd-author-comment-badge-renderer[creator] #name, ytd-author-comment-badge-renderer[creator] #text.ytd-channel-name,
+  ytd-author-comment-badge-renderer[creator] ytd-channel-name #text, ytd-author-comment-badge-renderer[creator] a,
+  ytd-author-comment-badge-renderer[creator] yt-formatted-string, ytd-author-comment-badge-renderer[creator] span,
+  ytd-author-comment-badge-renderer[creator] yt-icon, ytd-author-comment-badge-renderer[creator] .yt-icon-shape {
+    color: #{{bg}} !important;
+    fill: #{{bg}} !important;
+    background: transparent !important;
+  }
   .badge-style-type-live-now-alternate, .badge-style-type-live-now, ytd-thumbnail-overlay-time-status-renderer[overlay-style="LIVE"] {
     background: #{{urg}} !important;
     color: #{{on_urg}} !important;

@@ -202,21 +202,24 @@
     {{font_rule}}
   }
 
-  /* square corners everywhere. YouTube rounds nearly every box, each with its own
-   * radius, and new ones appear with every redesign: one rule on everything, the
-   * pseudo-elements included, instead of a list that goes stale */
-  *, *::before, *::after {
+  /* square corners on everything, the pseudo-elements included: YouTube rounds
+   * nearly every box, each with its own radius, and new ones come with every
+   * redesign, so one rule on all of it. What YouTube draws as a circle is left out,
+   * with everything inside it, and keeps YouTube's own shape: avatars, the page's and
+   * the player's spinners (their rings are drawn from clipped half-boxes), radio
+   * buttons, switches, the scrubber and volume knob, the notification dot. Squared,
+   * those read as something else. */
+  *:not(:is(input[type="radio"], tp-yt-paper-radio-button, tp-yt-paper-toggle-button, [id*="avatar" i], [class*="avatar" i], #author-thumbnail, #channel-thumbnail, img[src*="yt3."], tp-yt-paper-spinner, tp-yt-paper-spinner-lite, yt-spinner, [class*="spinner" i], .ytp-scrubber-container, .ytp-scrubber-button, .ytp-volume-slider-handle, .yt-spec-icon-badge-shape__badge, .ytp-live-badge)):not(:is(input[type="radio"], tp-yt-paper-radio-button, tp-yt-paper-toggle-button, [id*="avatar" i], [class*="avatar" i], #author-thumbnail, #channel-thumbnail, img[src*="yt3."], tp-yt-paper-spinner, tp-yt-paper-spinner-lite, yt-spinner, [class*="spinner" i], .ytp-scrubber-container, .ytp-scrubber-button, .ytp-volume-slider-handle, .yt-spec-icon-badge-shape__badge, .ytp-live-badge) *),
+  *:not(:is(input[type="radio"], tp-yt-paper-radio-button, tp-yt-paper-toggle-button, [id*="avatar" i], [class*="avatar" i], #author-thumbnail, #channel-thumbnail, img[src*="yt3."], tp-yt-paper-spinner, tp-yt-paper-spinner-lite, yt-spinner, [class*="spinner" i], .ytp-scrubber-container, .ytp-scrubber-button, .ytp-volume-slider-handle, .yt-spec-icon-badge-shape__badge, .ytp-live-badge)):not(:is(input[type="radio"], tp-yt-paper-radio-button, tp-yt-paper-toggle-button, [id*="avatar" i], [class*="avatar" i], #author-thumbnail, #channel-thumbnail, img[src*="yt3."], tp-yt-paper-spinner, tp-yt-paper-spinner-lite, yt-spinner, [class*="spinner" i], .ytp-scrubber-container, .ytp-scrubber-button, .ytp-volume-slider-handle, .yt-spec-icon-badge-shape__badge, .ytp-live-badge) *)::before,
+  *:not(:is(input[type="radio"], tp-yt-paper-radio-button, tp-yt-paper-toggle-button, [id*="avatar" i], [class*="avatar" i], #author-thumbnail, #channel-thumbnail, img[src*="yt3."], tp-yt-paper-spinner, tp-yt-paper-spinner-lite, yt-spinner, [class*="spinner" i], .ytp-scrubber-container, .ytp-scrubber-button, .ytp-volume-slider-handle, .yt-spec-icon-badge-shape__badge, .ytp-live-badge)):not(:is(input[type="radio"], tp-yt-paper-radio-button, tp-yt-paper-toggle-button, [id*="avatar" i], [class*="avatar" i], #author-thumbnail, #channel-thumbnail, img[src*="yt3."], tp-yt-paper-spinner, tp-yt-paper-spinner-lite, yt-spinner, [class*="spinner" i], .ytp-scrubber-container, .ytp-scrubber-button, .ytp-volume-slider-handle, .yt-spec-icon-badge-shape__badge, .ytp-live-badge) *)::after {
     border-radius: 0 !important;
   }
-  /* except radio buttons, which are round: square ones read as checkboxes */
-  input[type="radio"], input[type="radio"]::before, input[type="radio"]::after,
-  tp-yt-paper-radio-button #radioContainer, tp-yt-paper-radio-button #onRadio, tp-yt-paper-radio-button #offRadio,
-  #radioContainer, #onRadio, #offRadio, .ytp-menuitem[role="menuitemradio"] .ytp-menuitem-toggle-checkbox {
-    border-radius: 50% !important;
-  }
-  ytd-thumbnail, ytd-thumbnail img, yt-image, yt-image img, #thumbnail, yt-img-shadow, yt-img-shadow img,
+  /* the thumbnails and the player: square, and none of YouTube's clipping */
+  ytd-thumbnail, ytd-thumbnail img, ytd-thumbnail yt-image, ytd-thumbnail yt-image img, #thumbnail,
+  ytd-thumbnail yt-img-shadow, ytd-thumbnail yt-img-shadow img, yt-thumbnail-view-model, .yt-thumbnail-view-model-wiz,
+  yt-thumbnail-view-model img, .ytThumbnailViewModelImage, ytd-playlist-thumbnail,
   .html5-video-player, #movie_player, video, .ytp-chrome-bottom, ytd-player, #player-container,
-  .yt-spec-touch-feedback-shape, .yt-spec-touch-feedback-shape__fill, .yt-spec-touch-feedback-shape__stroke {
+  #player-container-inner, #ytd-player, .ytp-progress-bar-container {
     border-radius: 0 !important;
     clip-path: none !important;
     -webkit-mask-image: none !important;
@@ -470,6 +473,26 @@
     color: #{{fg}} !important;
     border: 1px solid #{{line}} !important;
   }
+  /* the channel's own name on its comments (and on the comments it hearts or pins) is
+   * a chip (the badge renderer with creator set; a verified name without it is
+   * plain text): drawn as a highlighted selection, the hover color with its own ink. The
+   * channel-name rule above would make the name the chip's color, so the chip's name
+   * and icon are set outright */
+  ytd-author-comment-badge-renderer[creator], #author-comment-badge ytd-author-comment-badge-renderer[creator] {
+    --ytd-author-comment-badge-background-color: #{{hover_bg}} !important;
+    --ytd-author-comment-badge-name-color: #{{hover_fg}} !important;
+    --ytd-author-comment-badge-icon-color: #{{hover_fg}} !important;
+    background-color: #{{hover_bg}} !important;
+    color: #{{hover_fg}} !important;
+  }
+  ytd-author-comment-badge-renderer[creator] #name, ytd-author-comment-badge-renderer[creator] #text.ytd-channel-name,
+  ytd-author-comment-badge-renderer[creator] ytd-channel-name #text, ytd-author-comment-badge-renderer[creator] a,
+  ytd-author-comment-badge-renderer[creator] yt-formatted-string, ytd-author-comment-badge-renderer[creator] span,
+  ytd-author-comment-badge-renderer[creator] yt-icon, ytd-author-comment-badge-renderer[creator] .yt-icon-shape {
+    color: #{{hover_fg}} !important;
+    fill: #{{hover_fg}} !important;
+    background: transparent !important;
+  }
   .badge-style-type-live-now-alternate, .badge-style-type-live-now, ytd-thumbnail-overlay-time-status-renderer[overlay-style="LIVE"] {
     background: #{{urg}} !important;
     color: #{{on_urg}} !important;
@@ -484,7 +507,7 @@
     color: #{{acc}} !important;
   }
   .ytp-load-progress { background: #{{disabled}} !important; }
-  .ytp-progress-bar-container, .ytp-scrubber-button { border-radius: 0 !important; }
+  .ytp-progress-bar-container { border-radius: 0 !important; }
   .ytp-chrome-bottom .ytp-time-display, .ytp-chrome-bottom .ytp-chapter-title-content {
     color: #ffffff !important;
   }
