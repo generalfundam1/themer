@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>themer</title>
+<link rel="stylesheet" href="/theme.css" id="themecss">
+<link rel="stylesheet" href="/page.css" id="pagecss">
+<style>
+/* The page's layout. Its look (colors, edges, corners, padding) is the template
+ * set's web/page.css, which the web module renders and themer-web serves as
+ * /page.css; the colors in both are the shared names as variables from /theme.css,
+ * so the page is the preview. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; /* calc: a unit cannot be glued to a var(), and an invalid size drops the whole rule */
+  font: calc(var(--ui_size, 11) * 1pt)/1.4 var(--ui_font, sans-serif), sans-serif; }
+body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 180px 1fr; height: 100vh; }
+.menu { grid-column: 1 / -1; display: flex; gap: 4px; align-items: center; }
+.menu .title { margin-left: auto; font-family: var(--mono_font, monospace), monospace; }
+nav a { display: block; text-decoration: none; cursor: default; }
+nav a.sel { font-weight: bold; }   /* the page shown, marked even without the web module's look */
+main { display: grid; grid-template-columns: 1fr 380px; gap: 12px; overflow: auto; }
+.page { display: none; min-width: 0; }
+.page.sel { display: block; }
+h2 { font-size: inherit; margin: 0 0 8px; font-weight: bold; }
+h2:not(:first-child) { margin-top: 16px; }
+.bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+.bar .spacer { flex: 1; }
+button, .btn { font: inherit; cursor: default; }
+input, select, textarea { font: inherit; }
+.list { max-height: 360px; overflow: auto; }
+.row { display: flex; align-items: center; gap: 8px; cursor: default; }
+.sw { width: 28px; height: 14px; display: inline-flex; flex: none; }
+.sw i { flex: 1; }
+.form { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; align-items: center; max-width: 520px; }
+.note { margin: 8px 0; max-width: 520px; }
+.preview { align-self: start; position: sticky; top: 0; }
+.preview .head { margin-bottom: 6px; }
+.tabs { display: flex; }
+.tabs span { margin-right: -1px; }
+.panel { display: grid; gap: 8px; }
+.menubar { display: flex; gap: 12px; }
+.ctrls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.slider { height: 6px; position: relative; }
+.slider i { position: absolute; left: 0; top: 0; bottom: 0; width: 40%; }
+.textview { min-height: 60px; }
+.term { font: calc(var(--mono_size, 10) * 1pt)/1.3 var(--mono_font, monospace), monospace; }
+.ansi { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; margin-top: 6px; }
+.ansi i { height: 14px; }
+.roles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.roles i { height: 22px; font: 8pt var(--mono_font, monospace), monospace; overflow: hidden; }
+/* the modules page: the list on the left, the selected module on the right */
+.mods { display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: start; }
+.modlist { max-height: none; }
+.modlist .row { justify-content: space-between; }
+.modlist .grouphead { font-weight: bold; padding: 6px 4px 2px; }
+.modlist .row.absent span { opacity: .6; }
+.moddetail { min-width: 0; }
+.moddetail .top { display: flex; align-items: center; gap: 10px; }
+.moddetail .top h3 { margin: 0; font-size: inherit; flex: 1; }
+.moddetail .desc { margin: 4px 0 0; }
+.section { margin-top: 12px; }
+.section > h4 { margin: 0 0 6px; font-size: inherit; font-weight: bold; }
+.opt { display: grid; grid-template-columns: 110px minmax(0, 260px) auto; gap: 2px 10px; align-items: center; }
+.opt .what { grid-column: 2 / -1; }
+.opt .reset { font-size: smaller; justify-self: start; }
+.opt select, .opt input:not([type=checkbox]):not([type=range]) { width: 14em; max-width: 100%; }
+.opt > span { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+/* narrower windows: the preview goes under the page, then the module list over its
+ * detail, then each option's control under its name, so nothing is squeezed or cut */
+@media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 820px) {
+  .mods { grid-template-columns: minmax(0, 1fr); }
+  .modlist { max-height: 200px; }
+}
+@media (max-width: 560px) {
+  body { grid-template-columns: 120px minmax(0, 1fr); }
+  .menu .title { display: none; }
+  .menu button { white-space: nowrap; }
+  .opt { grid-template-columns: minmax(0, 1fr) auto; }
+  .opt > label { grid-column: 1 / -1; font-weight: bold; }
+  .opt .what { grid-column: 1 / -1; }
+}
+.seg { display: inline-flex; flex-wrap: nowrap; }
+.slide { display: inline-flex; align-items: center; gap: 8px; }
+.slide input { width: 12em; }
+.slide output { min-width: 2em; font-family: var(--mono_font, monospace), monospace; }
+.seg button { margin-right: -1px; }
+.server { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.dot { width: 9px; height: 9px; display: inline-block; }
+.icons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 520px; }
+.icons div { text-align: center; }
+.icons div img { display: inline-block; }
+.icons div .missing { display: inline-block; height: 48px; line-height: 48px; }
+pre.report { white-space: pre-wrap; max-height: 300px; overflow: auto; }
+.colors { display: grid; grid-template-columns: 4em 3.5em 6em auto; gap: 4px 8px; align-items: center; max-width: 520px; }
+.colors input[type=color] { width: 3.5em; height: 1.8em; }
+.colors button { justify-self: start; }
+.envrow { display: grid; grid-template-columns: max-content minmax(10em, 24em) auto; gap: 4px 10px; align-items: center; justify-content: start; }
+.envrow button { justify-self: start; }
+a.btn { text-decoration: none; display: inline-block; }
+.inline { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+code { font-family: var(--mono_font, monospace), monospace; }
+</style>
+</head>
+<body>
+<!-- The words come from themer's text table (GET /api/text): data-t fills the text,
+     data-t-title the tip, data-t-ph the placeholder, so the page reads as every
+     other front end does. -->
+<div class="menu">
+  <button onclick="apply()" title="Ctrl+S" data-t="apply"></button>
+  <button onclick="revert()" data-t="revert"></button>
+  <button onclick="removeAll()" data-t="remove" data-t-title="remove_ask"></button>
+  <span class="title">themer-web · this page is the preview</span>
+</div>
+<nav id="nav"></nav>
+<main>
+  <div>
+    <section class="page sel" id="page-theme">
+      <h2 data-t="scheme"></h2>
+      <div class="inline"><input id="themefind" type="search" data-t-ph="scheme_find" style="flex:1"></div>
+      <div class="list" id="themes"></div>
+      <div class="inline" style="margin-top:6px">
+        <button id="schemeimport" data-t="scheme_import" data-t-title="scheme_import_tip"></button>
+        <button id="schemeremove" data-t="scheme_remove" data-t-title="scheme_remove_tip"></button>
+        <button id="schemerestore" data-t="scheme_restore" data-t-title="scheme_restore_tip"></button>
+        <input id="schemefile" type="file" hidden>
+      </div>
+      <div class="form">
+        <label data-t="mode"></label><span class="seg" id="modeseg"><button data-mode="dark">dark</button><button data-mode="light">light</button></span>
+        <label data-t="set"></label><select id="set" onchange="set({set:this.value})"></select>
+        <label></label><div class="inline">
+          <button onclick="newSet()" data-t="set_new" data-t-title="set_new_tip"></button>
+          <button onclick="importSet()" data-t="set_import" data-t-title="set_import_tip"></button>
+          <button onclick="checkSet()" data-t="set_check" data-t-title="set_check_tip"></button>
+        </div>
+      </div>
+      <p class="note" data-t="set_note"></p>
+      <pre class="report" id="setreport" style="display:none"></pre>
+      <h2 data-t="colors"></h2>
+      <div class="colors" id="colors"></div>
+      <p class="note" data-t="colors_note"></p>
+    </section>
+    <section class="page" id="page-fonts">
+      <h2 data-t="fonts"></h2>
+      <div class="form">
+        <label data-t="font_ui"></label><div class="inline"><select id="ui_font" data-t-title="font_family_tip" onchange="set({ui_font:this.value})"></select><input type="number" id="ui_size" class="fontsize" data-t-title="font_size_tip" style="width:5em" onchange="set({ui_size:+this.value})"></div>
+        <label data-t="font_mono"></label><div class="inline"><select id="mono_font" data-t-title="font_family_tip" onchange="set({mono_font:this.value})"></select><input type="number" id="mono_size" class="fontsize" data-t-title="font_size_tip" style="width:5em" onchange="set({mono_size:+this.value})"></div>
+        <label data-t="font_tty"></label><div class="inline" id="ttybox"></div>
+      </div>
+      <p class="note" data-t="fonts_note"></p>
+      <h2 data-t="rendering"></h2>
+      <div class="form">
+        <label data-t="hinting"></label><select id="hinting" onchange="set({hinting:this.value})"></select>
+        <label></label><label><input type="checkbox" id="antialias" onchange="set({antialias:this.checked})"> <span data-t="antialias"></span></label>
+        <label data-t="rgba"></label><select id="rgba" onchange="set({rgba:this.value})"></select>
+      </div>
+      <p class="note" data-t="rendering_note"></p>
+    </section>
+    <section class="page" id="page-icons">
+      <h2 data-t="icons"></h2>
+      <div class="inline"><select id="icons" onchange="set({icons:this.value})"></select></div>
+      <p class="note" data-t="icons_note"></p>
+      <div class="icons" id="iconprev"></div>
+      <h2 data-t="cursor"></h2>
+      <div class="form">
+        <label data-t="cursor_theme"></label><select id="cursor" onchange="set({cursor:this.value})"></select>
+        <label data-t="cursor_size"></label><input type="number" id="cursor_size" style="width:5em" onchange="set({cursor_size:+this.value})">
+      </div>
+      <p class="note" data-t="cursor_note"></p>
+    </section>
+    <section class="page" id="page-modules">
+      <h2 data-t="modules"></h2>
+      <p class="note" data-t="modules_note"></p>
+      <div class="mods"><div class="list modlist" id="modlist"></div><div class="moddetail" id="moddetail"></div></div>
+    </section>
+    <section class="page" id="page-system">
+      <h2 data-t="server"></h2>
+      <p class="note" data-t="server_note"></p>
+      <div class="server"><span class="dot up"></span> <span data-t="server_up"></span> <code id="srvurl"></code>
+        <button id="srvstop" data-t="server_stop"></button></div>
+      <div class="form"><label for="webport" data-t="port"></label><input id="webport" type="number" min="1024" max="65535" style="width:7em"></div>
+      <p class="note" data-t="port_note"></p>
+      <h2 data-t="env"></h2>
+      <p class="note" data-t="env_note"></p>
+      <div id="envlist"></div>
+      <div class="inline" style="margin-top:8px"><input id="envname" data-t-ph="env_name" style="width:14em"><input id="envvalue" data-t-ph="env_value" style="width:20em"><button id="envadd" data-t="env_add"></button></div>
+      <h2 data-t="about"></h2>
+      <p class="note" data-t="about_note"></p>
+    </section>
+  </div>
+  <aside class="preview">
+    <div class="head" id="prevhead"></div>
+    <div class="tabs"><span class="sel">Widgets</span><span>List</span><span>Terminal</span></div>
+    <div class="panel" style="border-top:none">
+      <div class="menubar"><span>File</span><span>Edit</span><span>View</span><span>Help</span></div>
+      <div class="ctrls"><button>Button</button><button class="on">Toggled</button><button disabled>Disabled</button></div>
+      <div class="ctrls"><input value="a text field" style="flex:1"><input type="number" value="42" style="width:5em"></div>
+      <div class="ctrls"><label><input type="checkbox" checked> checked</label><label><input type="checkbox"> unchecked</label><label><input type="radio" checked> radio</label><label><input type="radio"> other</label></div>
+      <div class="slider"><i></i></div>
+      <div class="ctrls"><select style="flex:1"><option>a combo box</option></select></div>
+      <div class="textview">A text view. The quick brown fox jumps over the lazy dog.<br>0123456789 — how the interface font renders.</div>
+      <div class="term" id="term"></div>
+    </div>
+    <div class="roles" id="roles"></div>
+    <div class="ansi" id="ansi"></div>
+  </aside>
+</main>
+<div class="bar"><span class="status" id="status"></span><span class="spacer"></span><button id="origbtn" onclick="removeAll()" data-t="remove" data-t-title="remove_ask"></button><button class="primary" id="applybtn" onclick="apply()" data-t="apply"></button></div>
+<script>
+let S = null, T = {}, PAGES = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path, body) {
+  // X-Themer: the server takes a POST only with it, which other sites cannot send
+  const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'X-Themer': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if (!r.ok) { status(await r.text()); throw new Error('request failed'); }
+  return r.json();
+}
+function status(t) { $('status').textContent = t; }
+// the words, the pages and the limits, from themer's text table (text.c)
+async function loadText() {
+  const r = await api('/api/text');
+  T = r.text; PAGES = r.pages;
+  $('nav').innerHTML = PAGES.map(p => `<a data-page="${esc(p.id)}">${esc(p.title)}</a>`).join('');
+    document.querySelectorAll('[data-t]').forEach(e => e.textContent = T[e.dataset.t] || '');
+  document.querySelectorAll('[data-t-title]').forEach(e => e.title = T[e.dataset.tTitle] || '');
+  document.querySelectorAll('[data-t-ph]').forEach(e => e.placeholder = T[e.dataset.tPh] || '');
+  document.querySelectorAll('.fontsize').forEach(e => { e.min = r.limits.font_min; e.max = r.limits.font_max; });
+  Object.assign($('cursor_size'), {min: r.limits.cursor_min, max: r.limits.cursor_max});
+}
+function restyle() {
+  // re-fetch /theme.css so the page redraws in the browsed theme
+  const l = $('themecss'); l.href = '/theme.css?' + Date.now();
+  // and the set's look, which changes with the set and the web module's options
+  $('pagecss').href = '/page.css?' + Date.now();
+}
+function fill(sel, items, cur) {
+  const e = $(sel); e.innerHTML = '';
+  const seen = new Set(items);
+  if (cur && !seen.has(cur)) items = [cur, ...items];
+  for (const it of items) { const o = document.createElement('option'); o.value = o.textContent = it; if (it === cur) o.selected = true; e.appendChild(o); }
+}
+function render() {
+  const s = S;
+  const q = $('themefind').value.trim();
+  $('themes').innerHTML = s.themes.filter(t => !q || t.name.includes(q)).map(t =>
+    `<div class="row${t.name === s.theme ? ' sel' : ''}" data-theme="${esc(t.name)}"><span class="sw"><i style="background:#${t.bg}"></i><i style="background:#${t.fg}"></i><i style="background:#${t.acc}"></i></span>${esc(t.name)}</div>`).join('');
+  $('themes').querySelectorAll('[data-theme]').forEach(r => r.onclick = () => set({theme: r.dataset.theme}));
+  document.querySelectorAll('#modeseg button').forEach(b => b.classList.toggle('on', b.dataset.mode === s.mode));
+  $('set').innerHTML = s.sets.map(t => `<option value="${esc(t.id)}"${t.id === s.set ? ' selected' : ''}>${esc(t.title)}</option>`).join('');
+  fill('ui_font', s.fonts, s.ui_font); $('ui_size').value = s.ui_size;
+  fill('mono_font', s.mono_fonts, s.mono_font); $('mono_size').value = s.mono_size;
+  fill('hinting', s.hinting_values, s.hinting); $('antialias').checked = s.antialias;
+  fill('rgba', s.rgba_values, s.rgba);
+  fill('icons', s.icon_themes, s.icons);
+  fill('cursor', s.cursor_themes, s.cursor); $('cursor_size').value = s.cursor_size;
+  // the icon theme's own files, served by themer-web (the same icons as themer-gtk's)
+  $('iconprev').innerHTML = s.preview_icons.map(([icon, label]) =>
+    `<div><img src="/icon/${esc(icon)}?t=${encodeURIComponent(s.icons)}" alt="" width="48" height="48"
+      onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'missing', textContent: T.icon_missing}))"><br>${esc(label)}</div>`).join('');
+  renderModules();
+  renderExtras();
+  $('srvurl').textContent = location.origin + '/';
+  $('webport').value = s.web_port;
+  $('prevhead').textContent = `${s.theme} · ${s.mode} · ${(s.sets.find(t => t.id === s.set) || {title: s.set}).title}`;
+  const c = s.colors;
+  $('roles').innerHTML = ['bg','fg','surf','acc','accfg','urg','warn'].map(k => `<i style="background:#${c[k]};color:#${k === 'bg' ? c.fg : k === 'fg' ? c.bg : c[k === 'acc' ? 'accfg' : k === 'urg' ? 'on_urg' : k === 'warn' ? 'on_warn' : 'fg']}">${k}</i>`).join('');
+  $('ansi').innerHTML = c.ansi.map(h => `<i style="background:#${h}"></i>`).join('');
+  $('term').innerHTML = `<span style="color:#${c.ansi[2]}">user@host</span>:<span style="color:#${c.ansi[4]}">~/src</span>$ make check<br>ok<br>` +
+    c.ansi.slice(0, 8).map((h, i) => `<span style="color:#${h}">■ ansi${i}</span>`).join(' ');
+  $('applybtn').disabled = !s.dirty;
+  $('origbtn').disabled = !!s.removed;
+  status(s.removed ? T.removed_state : s.dirty ? T.unapplied : T.up_to_date);
+  restyle();
+}
+// the colors of your own, the console font, and the environment
+function renderExtras() {
+  const s = S;
+  $('colors').innerHTML = Object.keys(s.overrides).map(r => {
+    const mine = s.overrides[r], hex = mine || s.colors[r];
+    return `<label>${esc(r)}</label><input type="color" data-role="${esc(r)}" value="#${esc(hex)}" title="${esc(mine ? T.color_yours_tip : T.color_pick_tip)}"><code>${esc(hex)}</code>` +
+      (mine ? `<button data-scheme="${esc(r)}" title="${esc(T.color_reset_tip)}">${esc(T.color_reset)}</button>` : `<small class="what">${esc(T.color_schemes)}</small>`);
+  }).join('');
+  $('colors').querySelectorAll('[data-role]').forEach(e => e.onchange = () => set({color: e.dataset.role, value: e.value.slice(1)}));
+  $('colors').querySelectorAll('[data-scheme]').forEach(e => e.onclick = () => set({color: e.dataset.scheme, value: ''}));
+  $('ttybox').innerHTML = s.tty_fonts.length
+    ? `<select id="tty_font" title="${esc(T.font_tty_tip)}">${[...new Set([s.tty_font, ...s.tty_fonts])].map(f => `<option${f === s.tty_font ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>`
+    : `<input id="tty_font" value="${esc(s.tty_font)}" title="no console fonts found here: type the name, as in ter-v16n">`;
+  $('tty_font').onchange = e => set({tty_font: e.target.value});
+  $('envlist').innerHTML = s.env.length ? '<div class="envrow">' + s.env.map(([n, v]) =>
+    `<label>${esc(n)}</label><input data-env="${esc(n)}" value="${esc(v)}"><button data-envdel="${esc(n)}">${esc(T.env_remove)}</button>`).join('') + '</div>'
+    : `<p class="note">${esc(T.env_none)}</p>`;
+  $('envlist').querySelectorAll('[data-env]').forEach(e => e.onchange = () => set({env: e.dataset.env, value: e.value}));
+  $('envlist').querySelectorAll('[data-envdel]').forEach(e => e.onclick = () => set({env: e.dataset.envdel, value: ''}));
+}
+$('envadd').onclick = async () => {
+  const name = $('envname').value.trim(), value = $('envvalue').value;
+  if (!name || !value) { status(T.env_incomplete); return; }
+  await set({env: name, value});
+  $('envname').value = $('envvalue').value = '';
+};
+let selMod = null;
+function renderModules() {
+  const s = S;
+  if (!selMod || !s.modules.find(m => m.name === selMod)) selMod = s.modules.length ? s.modules[0].name : null;
+  // in the groups every front end shows: loaded, unloaded, not installed
+  $('modlist').innerHTML = s.modules.map((m, k) =>
+    (!k || s.modules[k - 1].group !== m.group ? `<div class="grouphead">${esc(s.module_groups[m.group])}</div>` : '') +
+    `<div class="row${m.name === selMod ? ' sel' : ''}${m.present ? '' : ' absent'}" data-mod="${esc(m.name)}"><span>${esc(m.name)}</span><small>${esc(m.state)}</small></div>`).join('');
+  $('modlist').querySelectorAll('.row').forEach(r => r.onclick = () => { location.hash = 'modules/' + r.dataset.mod; });
+  const m = s.modules.find(m => m.name === selMod);
+  if (!m) { $('moddetail').innerHTML = ''; return; }
+  let h = `<div class="top"><h3>${esc(m.name)}</h3><label title="${esc(m.present ? T.module_switch_tip : T.module_absent)}"><input type="checkbox" id="modon" ${m.on ? 'checked' : ''} ${m.present ? '' : 'disabled'}> ${esc(m.state)}</label></div>
+    <p class="desc">${esc(m.desc)}</p>`;
+  if (m.note) h += `<p class="note">${esc(m.note)}</p>`;
+  for (let g = 0; g < s.groups.length; g++) {
+    const opts = m.options.filter(o => o.group === g);
+    if (!opts.length) continue;
+    h += `<div class="section"><h4>${esc(s.groups[g])}</h4>`;
+    h += opts.map(o => optionRow(m.name, o)).join('') + '</div>';
+  }
+  if (!m.options.length) h += `<p class="note">${esc(T.no_options)}</p>`;
+  $('moddetail').innerHTML = h;
+  $('modon').onchange = e => module(m.name, e.target.checked);
+  $('moddetail').querySelectorAll('[data-opt]').forEach(el => {
+    const [mod, opt] = el.dataset.opt.split('/');
+    const ev = el.tagName === 'BUTTON' ? 'click' : 'change';
+    el.addEventListener(ev, () => {
+      if (el.dataset.reset) return resetOption(mod, opt);
+      const v = el.type === 'checkbox' ? (el.checked ? 'on' : 'off') : el.dataset.value || el.value;
+      option(mod, opt, v);
+    });
+  });
+}
+function optionRow(mod, o) {
+  const key = `${esc(mod)}/${esc(o.name)}`, id = `opt-${esc(mod)}-${esc(o.name)}`;
+  // the same control as in themer-gtk and themer-qt (front_option_control)
+  let field;
+  if (o.control === 'switch') field = `<label><input type="checkbox" id="${id}" data-opt="${key}" ${o.value === 'on' ? 'checked' : ''}> ${o.value === 'on' ? 'on' : 'off'}</label>`;
+  else if (o.control === 'buttons') field = '<span class="seg">' + o.choices.split('|').map(v =>
+      `<button data-opt="${key}" data-value="${esc(v)}" class="${v === o.value ? 'on' : ''}">${esc(v)}</button>`).join('') + '</span>';
+  else if (o.name === 'template') field = `<select id="${id}" data-opt="${key}">${S.sets.map(t => `<option value="${esc(t.id)}"${t.id === o.value ? ' selected' : ''}>${esc(t.title)}</option>`).join('')}</select>`;
+  else if (o.control === 'list') field = `<select id="${id}" data-opt="${key}">${o.choices.split('|').map(v => `<option${v === o.value ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+  else if (o.control === 'slider') field = `<span class="slide"><input id="${id}" data-opt="${key}" type="range" min="${o.min}" max="${o.max}" value="${esc(o.value)}" oninput="this.nextElementSibling.textContent = this.value"><output>${esc(o.value)}</output></span>`;
+  else field = `<input id="${id}" data-opt="${key}" value="${esc(o.value)}" placeholder="${esc(o.default)}">`;
+  const reset = o.set ? `<button class="reset" data-opt="${key}" data-reset="1" title="${esc(T.option_reset_tip)}">${esc(T.option_reset)}</button>` : '<span></span>';
+  // an action beside it (front_option_action): Install for a stylus site, as a link
+  const action = o.action && o.link ? ` <a class="btn" href="${esc(o.link)}" target="_blank" title="${esc(T.install_tip)}">${esc(o.action)}</a>` : '';
+  return `<div class="opt"><label for="${id}">${esc(o.name)}</label><span>${field}${action}</span>${reset}
+    <small class="what">${esc(o.note)}</small></div>`;
+}
+$('themefind').oninput = () => render();
+document.querySelectorAll('#modeseg button').forEach(b => b.onclick = () => set({mode: b.dataset.mode}));
+$('schemeimport').onclick = () => $('schemefile').click();
+$('schemefile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const text = await f.text(), name = f.name.replace(/\.[^.]*$/, '');
+  const r = await api('/api/scheme/import', {name, text}); e.target.value = ''; await load();
+  status(r.ok ? T.scheme_imported : T.scheme_import_none); if (!r.ok) report(r);
+};
+$('schemeremove').onclick = async () => {
+  if (!confirm(`${T.scheme_remove} ${S.theme}?\n\n${T.scheme_remove_ask}`)) return;
+  const r = await api('/api/scheme/remove', {name: S.theme}); await load(); status(r.report.trim());
+};
+$('schemerestore').onclick = async () => { const r = await api('/api/scheme/restore', {}); await load(); status(r.report.trim()); };
+$('srvstop').onclick = async () => {
+  if (!confirm(`${T.server_stop} themer-web?\n\n${T.server_note}`)) return;
+  try { await api('/api/quit', {}); } catch (e) {}
+  status(T.server_stopped);
+};
+$('webport').onchange = async e => {
+  const r = await api('/api/set', {web_port: +e.target.value});
+  if (r.moved) { status(`themer-web moved to port ${r.moved}`); setTimeout(() => { location.port = r.moved; }, 600); return; }
+  S = r; render();
+};
+async function load() { S = await api('/api/state'); render(); }
+async function set(kv) { S = await api('/api/set', kv); render(); }
+async function apply() { status(T.applying); const r = await api('/api/apply', {}); await load(); status(r.message); }
+async function removeAll() {
+  if (!confirm(`${T.remove}?\n\n${T.remove_ask}`)) return;
+  const r = await api('/api/remove', {}); await load(); status(r.message);
+}
+async function revert() { S = await api('/api/revert', {}); render(); status(T.reverted); }
+async function module(name, on) { const r = await api('/api/module', {name, on}); status(r.msg); await load(); }
+async function option(module, option, value) {
+  const r = await api('/api/option', {module, option, value});
+  status(r.msg || T.option_saved);
+  if (r.moved) { status(`themer-web moved to port ${r.moved}`); setTimeout(() => { location.port = r.moved; }, 600); return; }
+  if (r.stopping) { status('themer-web stopped (server is off); start it again with: themer server start'); return; }
+  await load();
+}
+async function resetOption(module, option) { const r = await api('/api/option/reset', {module, option}); status(r.msg); await load(); }
+function report(r) { const p = $('setreport'); p.style.display = 'block'; p.textContent = (r.ok ? '' : 'failed\n') + r.report; }
+async function newSet() { const to = prompt(`${T.set_new_title}\n${T.set_new_prompt}`); if (to) report(await api('/api/set/copy', {from: S.set, to})); await load(); }
+// the same three fields as the dialogs in themer-gtk and themer-qt, asked in turn
+async function importSet() {
+  const set = prompt(`${T.set_import_title}\n${T.set_import_note}\n\n${T.set_import_set} (${T.set_import_set_hint})`, S.set); if (!set) return;
+  const mods = S.modules.filter(m => m.templates).map(m => m.name).join(', ');
+  const module = prompt(`${T.set_import_module} (${mods})`); if (!module) return;
+  const path = prompt(`${T.set_import_path} (${T.set_import_path_hint})`); if (!path) return;
+  report(await api('/api/set/import', {set, module, path})); await load();
+}
+async function checkSet() { report(await api('/api/set/check', {name: S.set})); }
+// the page in the address (#theme, #modules/foot), so Back and links work
+const MOVED = {cursor: 'icons', server: 'system', env: 'system'};   // old addresses
+function showPage(name) {
+  name = MOVED[name] || name;
+  const a = document.querySelector(`nav a[data-page="${name}"]`);
+  if (!a) return;
+  document.querySelectorAll('nav a, .page').forEach(e => e.classList.remove('sel'));
+  a.classList.add('sel'); $('page-' + name).classList.add('sel');
+}
+function openHash() {
+  const [page, mod] = location.hash.slice(1).split('/');
+  if (mod) { selMod = mod; if (S) renderModules(); }
+  if (/^[a-z]+$/.test(page || '')) showPage(page);
+}
+// the tabs are made from /api/text after this runs: one handler on the bar serves them all
+$('nav').addEventListener('click', e => { const a = e.target.closest('a[data-page]'); if (a) location.hash = a.dataset.page; });
+window.addEventListener('hashchange', openHash);
+document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); apply(); } });
+// leaving with unapplied changes asks first, as closing the other front ends does
+window.addEventListener('beforeunload', e => { if (S && S.dirty) { e.preventDefault(); e.returnValue = T.quit_ask; } });
+loadText().then(() => { openHash(); if (!location.hash) showPage(PAGES[0].id); return load(); })
+  .catch(e => status('could not reach themer-web: ' + e));
+</script>
+</body>
+</html>
